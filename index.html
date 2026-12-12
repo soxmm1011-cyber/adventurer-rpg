@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>김태인 키우기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e2ff;color:#302849;font-family:system-ui,-apple-system,sans-serif;touch-action:manipulation}
+.wrap{max-width:1000px;margin:auto;padding:12px}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{margin:4px 0;font-size:clamp(25px,5vw,38px)}.pill{background:#fff;border:2px solid #d4c4f3;border-radius:14px;padding:8px 12px;font-weight:800}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:12px;margin-top:10px}
+.panel{background:#fff;border:2px solid #d9cef0;border-radius:18px;padding:12px;box-shadow:0 4px 0 #d7cbed}
+canvas{width:100%;height:auto;display:block;border-radius:13px;background:#a8ddf5;touch-action:none}
+.side h3{margin:4px 0 9px}.stat{font-size:13px;margin:8px 0}.statline{display:flex;justify-content:space-between;font-weight:750}.bar{height:9px;background:#e9e4f1;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:#8a6cda}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}.actions button,.controls button{border:0;border-radius:12px;padding:11px 6px;background:#8161ca;color:#fff;font-weight:800;font-size:14px;box-shadow:0 3px 0 #5d4499}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #5d4499}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.log{height:90px;overflow:auto;background:#f8f5ff;border-radius:10px;padding:9px;font-size:13px}
+.controls{display:flex;align-items:center;justify-content:space-around;gap:12px}
+.pad{width:142px;height:142px;border-radius:50%;background:#5c567c55;border:3px solid #ffffffbb;position:relative;touch-action:none;flex-shrink:0}
+.knob{width:54px;height:54px;border-radius:50%;background:#d8d1f2;border:3px solid #fff;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 2px 5px #3335}
+.hint{font-size:12px;color:#6c6280;text-align:center;margin:5px 0 0}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:10px}.side .stats{grid-column:1}.side .actionbox{grid-column:2;grid-row:1/3}.bottom{grid-template-columns:1fr}.controls{justify-content:space-between}}
+</style></head>
+<body><main class="wrap">
+<div class="top"><h1>🌟 김태인 키우기</h1><div class="pill" id="day">1일차 · 월요일</div><div class="pill" id="cash">💰 10,000원</div></div>
+<div class="grid">
+<section class="panel"><canvas id="game" width="720" height="440"></canvas><p class="hint">조이스틱 또는 키보드 방향키 / WASD로 이동 · 학교, 집 근처를 돌아다녀 봐!</p></section>
+<aside class="panel side">
+<div class="stats"><h3>📊 김태인 상태</h3><div id="stats"></div></div>
+<div class="actionbox"><h3>🎮 행동</h3><div class="actions">
+<button onclick="act('밥 먹기')">🍚 밥 먹기</button><button onclick="act('공부하기')">📚 공부</button>
+<button onclick="act('운동하기')">💪 운동</button><button onclick="act('놀기')">🎮 놀기</button>
+<button onclick="act('아르바이트')">💼 알바</button><button onclick="act('잠자기')">🛏️ 잠자기</button>
+</div></div></aside></div>
+<div class="bottom">
+<section class="panel"><b>🕹️ 가상 조이스틱</b><div class="controls"><div class="pad" id="pad"><div class="knob" id="knob"></div></div><div><b>이동하기</b><p style="font-size:13px">왼쪽 패드를 누른 채<br>원하는 방향으로 움직여!</p><button onclick="interact()">A · 상호작용</button></div></div></section>
+<section class="panel"><b>📖 태인의 하루</b><div class="log" id="log">김태인의 새로운 하루가 시작됐다!<br></div></section>
+</div></main>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+let p={x:350,y:285,dir:1,step:0},keys={},joy={x:0,y:0},s={day:1,money:10000,energy:80,hunger:80,happy:70,intel:20,fitness:20};
+const statNames={energy:'⚡ 에너지',hunger:'🍚 포만감',happy:'😊 행복',intel:'🧠 지능',fitness:'💪 체력'};
+function draw(){
+ ctx.clearRect(0,0,720,440);
+ // sky and distant school
+ let g=ctx.createLinearGradient(0,0,0,440);g.addColorStop(0,'#a9def9');g.addColorStop(1,'#e7f6ff');ctx.fillStyle=g;ctx.fillRect(0,0,720,440);
+ ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.arc(620,65,30,0,7);ctx.fill();
+ ctx.fillStyle='#e9bba1';ctx.fillRect(410,100,250,155);ctx.fillStyle='#9d827e';ctx.fillRect(400,90,270,18);
+ for(let x=430;x<650;x+=55){ctx.fillStyle='#a9d8ed';ctx.fillRect(x,130,30,38);ctx.fillRect(x,190,30,38)}
+ ctx.fillStyle='#79b76f';ctx.fillRect(0,245,720,60);
+ // trees
+ for(let x of [40,105,675]){ctx.fillStyle='#805d43';ctx.fillRect(x-6,180,12,80);ctx.fillStyle='#4e9b61';ctx.beginPath();ctx.arc(x,174,35,0,7);ctx.fill();ctx.beginPath();ctx.arc(x-20,192,25,0,7);ctx.fill()}
+ // ground and path
+ ctx.fillStyle='#d6c2a0';ctx.fillRect(0,300,720,140);ctx.fillStyle='#c4b7a6';ctx.fillRect(0,350,720,60);
+ ctx.strokeStyle='#b3a38f';ctx.lineWidth=2;for(let x=0;x<720;x+=60){ctx.beginPath();ctx.moveTo(x,350);ctx.lineTo(x,410);ctx.stroke()}
+ // house
+ ctx.fillStyle='#f4d5bd';ctx.fillRect(22,210,130,105);ctx.fillStyle='#795b58';ctx.beginPath();ctx.moveTo(10,215);ctx.lineTo(87,160);ctx.lineTo(164,215);ctx.fill();ctx.fillStyle='#8fc8df';ctx.fillRect(42,235,35,35);ctx.fillStyle='#9a6c55';ctx.fillRect(100,255,30,60);
+ // label
+ ctx.fillStyle='#fff';ctx.font='bold 16px sans-serif';ctx.fillText('우리 동네',25,335);
+ // character shadow
+ ctx.fillStyle='#0002';ctx.beginPath();ctx.ellipse(p.x,p.y+33,25,8,0,0,7);ctx.fill();
+ // legs
+ ctx.fillStyle='#18243a';ctx.fillRect(p.x-15,p.y+2,13,27);ctx.fillRect(p.x+2,p.y+2,13,27);
+ ctx.fillStyle='#fff';ctx.fillRect(p.x-17,p.y+25,17,8);ctx.fillRect(p.x+1,p.y+25,18,8);
+ // shirt
+ ctx.fillStyle='#c8e2ed';ctx.fillRect(p.x-22,p.y-35,44,42);ctx.fillStyle='#a8cbd9';ctx.fillRect(p.x-22,p.y-35,7,39);ctx.fillRect(p.x+15,p.y-35,7,39);
+ // arms
+ ctx.fillStyle='#f1c6a9';ctx.fillRect(p.x-28,p.y-27,8,32);ctx.fillRect(p.x+20,p.y-27,8,32);
+ // neck/head
+ ctx.fillStyle='#f2c8ad';ctx.fillRect(p.x-7,p.y-43,14,12);ctx.beginPath();ctx.ellipse(p.x,p.y-61,25,29,0,0,7);ctx.fill();
+ // hair
+ ctx.fillStyle='#171820';ctx.beginPath();ctx.arc(p.x,p.y-70,26,Math.PI,0);ctx.lineTo(p.x+24,p.y-60);ctx.lineTo(p.x+12,p.y-67);ctx.lineTo(p.x+4,p.y-58);ctx.lineTo(p.x-4,p.y-67);ctx.lineTo(p.x-15,p.y-58);ctx.lineTo(p.x-25,p.y-61);ctx.fill();
+ // glasses
+ ctx.strokeStyle='#38313a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x-10,p.y-61,8,0,7);ctx.arc(p.x+10,p.y-61,8,0,7);ctx.moveTo(p.x-2,p.y-61);ctx.lineTo(p.x+2,p.y-61);ctx.stroke();
+ ctx.fillStyle='#28202a';ctx.beginPath();ctx.arc(p.x-10,p.y-61,2,0,7);ctx.arc(p.x+10,p.y-61,2,0,7);ctx.fill();
+ ctx.strokeStyle='#a95e62';ctx.beginPath();ctx.moveTo(p.x-4,p.y-49);ctx.quadraticCurveTo(p.x,p.y-46,p.x+4,p.y-49);ctx.stroke();
+ // name tag
+ ctx.fillStyle='#a72f4e';ctx.fillRect(p.x+4,p.y-29,13,7);ctx.fillStyle='white';ctx.font='5px sans-serif';ctx.fillText('태인',p.x+5,p.y-24);
+ ctx.fillStyle='#fff';ctx.font='bold 14px sans-serif';ctx.fillText('김태인',p.x-23,p.y-104);
+ ctx.fillStyle='#fff';ctx.font='13px sans-serif';ctx.fillText('🏫 학교',525,285);
+ requestAnimationFrame(draw);
+}
+function render(){document.getElementById('day').textContent=`${s.day}일차 · ${['월','화','수','목','금','토','일'][(s.day-1)%7]}요일`;document.getElementById('cash').textContent='💰 '+s.money.toLocaleString()+'원';document.getElementById('stats').innerHTML=Object.entries(statNames).map(([k,n])=>`<div class="stat"><div class="statline"><span>${n}</span><span>${s[k]}/100</span></div><div class="bar"><i style="width:${s[k]}%"></i></div></div>`).join('')}
+function log(t){let el=document.getElementById('log');el.innerHTML+='• '+t+'<br>';el.scrollTop=el.scrollHeight}
+function clamp(v){return Math.max(0,Math.min(100,v))}
+function act(a){let msg='';if(a==='밥 먹기'){if(s.money<1500){log('돈이 부족해!');return}s.money-=1500;s.hunger=clamp(s.hunger+30);s.energy=clamp(s.energy+5);msg='맛있는 밥을 먹었다!'}
+if(a==='공부하기'){if(s.energy<10||s.hunger<10){log('에너지와 포만감을 먼저 회복하자.');return}s.intel=clamp(s.intel+8);s.energy=clamp(s.energy-15);s.hunger=clamp(s.hunger-10);msg='공부를 해서 지능이 올랐다!'}
+if(a==='운동하기'){if(s.energy<15){log('너무 피곤해. 잠깐 쉬자.');return}s.fitness=clamp(s.fitness+8);s.energy=clamp(s.energy-18);s.hunger=clamp(s.hunger-12);msg='운동 완료! 체력이 올랐다.'}
+if(a==='놀기'){s.happy=clamp(s.happy+12);s.energy=clamp(s.energy-8);msg='신나게 놀았다!'}
+if(a==='아르바이트'){s.money+=8000;s.energy=clamp(s.energy-15);msg='아르바이트를 하고 8,000원을 벌었다!'}
+if(a==='잠자기'){s.energy=clamp(s.energy+45);s.hunger=clamp(s.hunger-10);s.day++;msg='잠에서 깼다. 새로운 하루가 시작됐다!'}
+log(msg);render()}
+function interact(){if(p.x>480){log('학교에 도착했어! 오늘의 등교 완료!');s.intel=clamp(s.intel+2)}else if(p.x<170){log('집에 도착했어. 편안하다!');s.happy=clamp(s.happy+2)}else log('주변을 둘러봤다.');render()}
+function move(){let dx=joy.x+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=joy.y+(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0);let len=Math.hypot(dx,dy);if(len>0){p.x+=dx/Math.max(1,len)*2.8;p.y+=dy/Math.max(1,len)*2.8;p.x=Math.max(35,Math.min(685,p.x));p.y=Math.max(265,Math.min(330,p.y));p.step+=.2}}
+document.addEventListener('keydown',e=>{keys[e.key]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key===' '||e.key==='Enter')interact()});
+document.addEventListener('keyup',e=>keys[e.key]=false);
+setInterval(move,16);
+const pad=document.getElementById('pad'),knob=document.getElementById('knob');let active=false;
+function setJoy(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,m=Math.hypot(dx,dy),max=42;if(m>max){dx=dx/m*max;dy=dy/m*max}joy.x=dx/max;joy.y=dy/max;knob.style.left=`calc(50% + ${dx}px)`;knob.style.top=`calc(50% + ${dy}px)`}
+pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.pointerId);setJoy(e)});pad.addEventListener('pointermove',e=>{if(active)setJoy(e)});function release(){active=false;joy.x=joy.y=0;knob.style.left='50%';knob.style.top='50%'}pad.addEventListener('pointerup',release);pad.addEventListener('pointercancel',release);
+render();draw();
+</script></body></html>
